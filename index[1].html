@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="paper">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Study Focus</title>
+<style>
+:root{--bg:#f4f1e8;--card:#fffdf6;--ink:#1d2b4a;--muted:#6b7694;--accent:#2f5fd0;--line:#d9d4c4;--grid:rgba(47,95,208,.10)}
+[data-theme=night]{--bg:#12151c;--card:#1a1f2b;--ink:#e6e9f2;--muted:#8d97b3;--accent:#6ea8ff;--line:#2a3142;--grid:rgba(110,168,255,.07)}
+[data-theme=cozy]{--bg:#2b211c;--card:#362a23;--ink:#f3e5d3;--muted:#b49c85;--accent:#e8a05a;--line:#4a3a30;--grid:rgba(232,160,90,.07)}
+[data-theme=forest]{--bg:#e6efe3;--card:#f4f9f1;--ink:#1f3a2a;--muted:#5d7d68;--accent:#2e8b57;--line:#c5d8c3;--grid:rgba(46,139,87,.10)}
+[data-theme=neon]{--bg:#0e0a1f;--card:#17112e;--ink:#f1ecff;--muted:#9b8fc9;--accent:#19e3d1;--line:#2c2150;--grid:rgba(25,227,209,.08)}
+[data-theme=sakura]{--bg:#fbeef0;--card:#fff9fa;--ink:#4a2a35;--muted:#a07786;--accent:#e0577e;--line:#f0d3da;--grid:rgba(224,87,126,.10)}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:var(--bg);color:var(--ink);font-family:system-ui,sans-serif;
+background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:24px 24px}
+body.nogrid{background-image:none}
+.wrap{max-width:980px;margin:0 auto;padding:20px 16px 40px}
+header{display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;align-items:center;margin-bottom:18px}
+h1{margin:0;font-size:1.5rem}
+h2{margin:0 0 10px;font-size:1rem}
+main{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px}
+.timer{grid-row:span 2;text-align:center}
+button,select,input{font:inherit;color:inherit}
+button{background:transparent;border:1px solid var(--line);border-radius:8px;padding:7px 14px;cursor:pointer}
+button:hover{border-color:var(--accent)}
+button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+button.on,#start{background:var(--accent);border-color:var(--accent);color:var(--card)}
+.dial{position:relative;width:min(280px,80vw);margin:14px auto}
+svg{width:100%;display:block}
+.track{fill:none;stroke:var(--line);stroke-width:8}
+#ring{fill:none;stroke:var(--accent);stroke-width:8;stroke-linecap:round;stroke-dasharray:565.5;transition:stroke-dashoffset .3s linear}
+#time{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:3rem;font-variant-numeric:tabular-nums}
+#current{color:var(--muted);min-height:1.4em;margin:0 0 12px}
+.row{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:8px 0}
+ul{list-style:none;padding:0;margin:10px 0 0}
+li{display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px dashed var(--line)}
+li .t{flex:1;cursor:pointer}
+li.act .t{color:var(--accent);font-weight:600}
+li.done .t{text-decoration:line-through;color:var(--muted)}
+.n{color:var(--muted);font-size:.85rem}
+.add{display:flex;gap:8px}
+.add input,textarea,.set input,.set select{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:7px 10px}
+.add input{flex:1}
+textarea{width:100%;min-height:90px;resize:vertical}
+.stats{display:flex;gap:24px;margin-bottom:10px}
+.stats b{display:block;font-size:1.6rem;color:var(--accent)}
+details{grid-column:1/-1}
+summary{cursor:pointer;font-weight:600}
+.set{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-top:12px}
+.set label{display:flex;flex-direction:column;gap:4px;font-size:.9rem;color:var(--muted)}
+#themes{display:flex;gap:6px;flex-wrap:wrap}
+#status{margin-top:18px;color:var(--muted);font-size:.85rem;text-align:center}
+@media(max-width:720px){main{grid-template-columns:1fr}.timer{grid-row:auto}}
+@media(prefers-reduced-motion:reduce){#ring{transition:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header><h1>Study Focus</h1><div id="themes" role="group" aria-label="Theme"></div></header>
+<main>
+<section class="card timer">
+<div class="row" id="modes"></div>
+<div class="dial">
+<svg viewBox="0 0 200 200" aria-hidden="true"><circle class="track" cx="100" cy="100" r="90"/><circle id="ring" cx="100" cy="100" r="90" transform="rotate(-90 100 100)"/></svg>
+<div id="time" aria-live="off">25:00</div>
+</div>
+<p id="current">No task selected</p>
+<div class="row"><button id="start">Start</button><button id="reset">Reset</button></div>
+<div class="row"><label>Background sound <select id="sound"><option value="off">Off</option><option value="rain">Rain</option><option value="brown">Brown noise</option><option value="white">White noise</option></select></label></div>
+</section>
+
+<section class="card">
+<h2>Tasks</h2>
+<form class="add" id="addf"><input id="newtask" placeholder="What are you studying?" aria-label="New task" maxlength="80"><button>Add task</button></form>
+<ul id="tasks"></ul>
+</section>
+
+<section class="card">
+<h2>Today</h2>
+<div class="stats"><div><b id="ss">0</b>sessions</div><div><b id="sm">0</b>focus minutes</div></div>
+<textarea id="notes" placeholder="Quick notes..." aria-label="Notes"></textarea>
+</section>
+
+<details class="card" id="custom">
+<summary>Customise</summary>
+<div class="set">
+<label>Accent colour <input type="color" id="accent"></label>
+<label>Font <select id="font"><option value="sans">Clean sans</option><option value="serif">Serif</option><option value="mono">Monospace</option><option value="hand">Handwritten</option></select></label>
+<label>Focus (min) <input type="number" id="lf" min="1" max="120"></label>
+<label>Short break (min) <input type="number" id="ls" min="1" max="60"></label>
+<label>Long break (min) <input type="number" id="ll" min="1" max="60"></label>
+<label>Graph-paper background <input type="checkbox" id="grid"></label>
+<label>Server URL <input type="text" id="api" placeholder="http://localhost:3000"></label>
+<label>&nbsp;<button id="resetacc" type="button">Reset accent</button></label>
+</div>
+</details>
+</main>
+<div id="status"></div>
+</div>
+
+<script>
+const $=s=>document.querySelector(s);
+const THEMES={paper:'Paper',night:'Night',cozy:'Cozy',forest:'Forest',neon:'Neon',sakura:'Sakura'};
+const FONTS={sans:'system-ui,sans-serif',serif:'Georgia,serif',mono:'ui-monospace,Menlo,Consolas,monospace',hand:'"Segoe Print","Comic Sans MS",cursive'};
+const MODES={focus:'Focus',short:'Short break',long:'Long break'};
+const today=()=>new Date().toISOString().slice(0,10);
+function norm(d){d=d||{};return{settings:Object.assign({theme:'paper',accent:'',font:'sans',grid:true,focus:25,short:5,long:15},d.settings),tasks:d.tasks||[],stats:(d.stats&&d.stats.date===today())?d.stats:{date:today(),sessions:0,minutes:0},notes:d.notes||'',active:d.active||null}}
+function load(){try{return norm(JSON.parse(localStorage.getItem('sf')))}catch(e){return norm()}}
+let S=load(),base=localStorage.getItem('sfApi')||'http://localhost:3000',online=false,tm;
+
+/* storage: browser first, server when reachable */
+function save(){try{localStorage.setItem('sf',JSON.stringify(S))}catch(e){}clearTimeout(tm);tm=setTimeout(push,600)}
+async function push(){try{const r=await fetch(base+'/api/state',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(S)});online=r.ok}catch(e){online=false}status()}
+async function pull(){try{const r=await fetch(base+'/api/state');if(r.ok){const d=await r.json();online=true;if(d&&d.settings){S=norm(d);localStorage.setItem('sf',JSON.stringify(S))}else push()}}catch(e){online=false}status();render()}
+function status(){$('#status').textContent=online?'Synced with server':'Server not reachable: saving in this browser only'}
+
+/* timer */
+let mode='focus',total=0,remaining=0,running=false,endAt=0,cycle=0;
+function setMode(m){mode=m;running=false;total=S.settings[m]*60;remaining=total;draw()}
+const fmt=s=>String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');
+function draw(){
+ $('#time').textContent=fmt(remaining);
+ $('#ring').style.strokeDashoffset=565.5*(1-remaining/total);
+ $('#start').textContent=running?'Pause':'Start';
+ document.title=(running?fmt(remaining)+' · ':'')+'Study Focus';
+ document.querySelectorAll('#modes button').forEach(b=>b.classList.toggle('on',b.dataset.m===mode));
+}
+setInterval(()=>{if(!running)return;remaining=Math.max(0,Math.ceil((endAt-Date.now())/1000));if(remaining===0)done();draw()},250);
+function toggle(){ac().resume();if(running){running=false}else{endAt=Date.now()+remaining*1000;running=true}draw()}
+function done(){
+ running=false;chime();
+ if(mode==='focus'){S.stats.sessions++;S.stats.minutes+=S.settings.focus;const k=S.tasks.find(x=>x.id===S.active);if(k)k.pomos=(k.pomos||0)+1;cycle++;save();renderTasks();renderStats();setMode(cycle%4===0?'long':'short')}
+ else setMode('focus');
+}
+
+/* audio, generated in the browser */
+let _ac,snd;
+function ac(){return _ac||(_ac=new (window.AudioContext||window.webkitAudioContext)())}
+function chime(){const c=ac();[660,880,1100].forEach((f,i)=>{const o=c.createOscillator(),g=c.createGain();o.frequency.value=f;o.connect(g);g.connect(c.destination);const t=c.currentTime+i*.25;g.gain.setValueAtTime(.2,t);g.gain.exponentialRampToValueAtTime(.001,t+.3);o.start(t);o.stop(t+.3)})}
+function sound(kind){
+ if(snd){snd.stop();snd=null}
+ if(kind==='off')return;
+ const c=ac();c.resume();const len=c.sampleRate*2,buf=c.createBuffer(1,len,c.sampleRate),d=buf.getChannelData(0);let last=0;
+ for(let i=0;i<len;i++){const w=Math.random()*2-1;if(kind==='brown'){last=(last+.02*w)/1.02;d[i]=last*3.5}else d[i]=w}
+ const src=c.createBufferSource();src.buffer=buf;src.loop=true;
+ const g=c.createGain();g.gain.value=kind==='brown'?.6:.15;let n=src;
+ if(kind==='rain'){const f=c.createBiquadFilter();f.type='highpass';f.frequency.value=900;src.connect(f);n=f}
+ n.connect(g);g.connect(c.destination);src.start();snd=src;
+}
+
+/* tasks and stats */
+function renderTasks(){
+ const ul=$('#tasks');ul.innerHTML='';
+ S.tasks.forEach(k=>{
+  const li=document.createElement('li');li.className=(k.done?'done ':'')+(k.id===S.active?'act':'');
+  const cb=document.createElement('input');cb.type='checkbox';cb.checked=!!k.done;cb.setAttribute('aria-label','Done');
+  cb.onchange=()=>{k.done=cb.checked;save();renderTasks()};
+  const t=document.createElement('span');t.className='t';t.textContent=k.text;t.title='Click to work on this';
+  t.onclick=()=>{S.active=k.id;save();renderTasks()};
+  const n=document.createElement('span');n.className='n';n.textContent=k.pomos?k.pomos+' sessions':'';
+  const x=document.createElement('button');x.textContent='Delete';x.onclick=()=>{S.tasks=S.tasks.filter(z=>z!==k);if(S.active===k.id)S.active=null;save();renderTasks()};
+  li.append(cb,t,n,x);ul.append(li);
+ });
+ const a=S.tasks.find(k=>k.id===S.active);
+ $('#current').textContent=a?'Working on: '+a.text:'Pick a task to work on';
+}
+function renderStats(){$('#ss').textContent=S.stats.sessions;$('#sm').textContent=S.stats.minutes}
+
+/* themes and customising */
+function applyLook(){
+ const s=S.settings,r=document.documentElement;
+ r.dataset.theme=s.theme;
+ s.accent?r.style.setProperty('--accent',s.accent):r.style.removeProperty('--accent');
+ document.body.style.fontFamily=FONTS[s.font];
+ document.body.classList.toggle('nogrid',!s.grid);
+ document.querySelectorAll('#themes button').forEach(b=>b.classList.toggle('on',b.dataset.t===s.theme));
+}
+function render(){
+ applyLook();renderTasks();renderStats();
+ $('#notes').value=S.notes;$('#font').value=S.settings.font;$('#grid').checked=S.settings.grid;
+ $('#lf').value=S.settings.focus;$('#ls').value=S.settings.short;$('#ll').value=S.settings.long;
+ $('#accent').value=S.settings.accent||getComputedStyle(document.documentElement).getPropertyValue('--accent').trim();
+ $('#api').value=base;
+ if(!running)setMode(mode);
+}
+
+/* wiring */
+Object.entries(THEMES).forEach(([k,v])=>{const b=document.createElement('button');b.textContent=v;b.dataset.t=k;b.onclick=()=>{S.settings.theme=k;S.settings.accent='';save();render()};$('#themes').append(b)});
+Object.entries(MODES).forEach(([k,v])=>{const b=document.createElement('button');b.textContent=v;b.dataset.m=k;b.onclick=()=>setMode(k);$('#modes').append(b)});
+$('#start').onclick=toggle;
+$('#reset').onclick=()=>{running=false;remaining=total;draw()};
+$('#sound').onchange=e=>sound(e.target.value);
+$('#addf').onsubmit=e=>{e.preventDefault();const v=$('#newtask').value.trim();if(!v)return;const k={id:Date.now(),text:v,done:false,pomos:0};S.tasks.push(k);if(!S.active)S.active=k.id;$('#newtask').value='';save();renderTasks()};
+$('#notes').oninput=e=>{S.notes=e.target.value;save()};
+$('#accent').oninput=e=>{S.settings.accent=e.target.value;save();applyLook()};
+$('#resetacc').onclick=()=>{S.settings.accent='';save();render()};
+$('#font').onchange=e=>{S.settings.font=e.target.value;save();applyLook()};
+$('#grid').onchange=e=>{S.settings.grid=e.target.checked;save();applyLook()};
+[['#lf','focus'],['#ls','short'],['#ll','long']].forEach(([id,key])=>{$(id).onchange=e=>{S.settings[key]=Math.min(120,Math.max(1,+e.target.value||1));save();if(!running)setMode(mode);render()}});
+$('#api').onchange=e=>{base=e.target.value.trim().replace(/\/$/,'')||'http://localhost:3000';localStorage.setItem('sfApi',base);pull()};
+document.addEventListener('keydown',e=>{if(e.code==='Space'&&!/INPUT|TEXTAREA|SELECT|BUTTON/.test(e.target.tagName)){e.preventDefault();toggle()}});
+
+render();status();pull();
+</script>
+</body>
+</html>
